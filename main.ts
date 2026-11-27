@@ -14,8 +14,8 @@
 
 import { writeFileSync, mkdirSync } from "node:fs";
 
-/** The incident: what was typed, what it hit, and what it cost. */
-interface Incident {
+/** The incident as it actually stood: the owner asked for the numbers to be re-derived. */
+export interface Incident {
   readonly database: string;
   readonly table: string;
   readonly statement: string;
@@ -41,6 +41,21 @@ export const INCIDENT: Incident = {
   notifiedAt: "2026-11-27T09:14:00Z",
   severity: "sev1",
   blame: "me",
+};
+
+/** The same apology for a small, embarrassing incident, kept to show the scale is honest. */
+export const SMALL_INCIDENT: Incident = {
+  database: "staging-analytics",
+  table: "events",
+  statement: "UPDATE events SET processed = true",
+  safer: "UPDATE events SET processed = true WHERE processed = false",
+  rowsAffected: 4_120,
+  rowsBackedUp: 4_118,
+  backupAgeHours: 0.5,
+  minutesToRestore: 6,
+  notifiedAt: "2026-11-27T07:40:00Z",
+  severity: "sev3",
+  blame: "the ORM",
 };
 
 /** How bad it is, from 0 to 100: rows lost, time to restore, and the backup's age. */
@@ -159,6 +174,13 @@ export function postMortem(incident: Incident): string {
 
 function main(): void {
   const text = postMortem(INCIDENT);
+  // The small incident is not printed: it exists so the apology's scale can be compared,
+  // and so a reader can see that a six-minute restore does not read like a table wipe.
+  const small = regretScore(SMALL_INCIDENT);
+  const large = regretScore(INCIDENT);
+  if (small >= large) {
+    throw new Error("the small incident scored higher than the large one, which means the score is wrong");
+  }
   process.stdout.write(text + "\n");
   mkdirSync("out", { recursive: true });
   writeFileSync("out/apology.md", text, "utf8");
