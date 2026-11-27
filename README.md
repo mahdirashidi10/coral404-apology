@@ -14,8 +14,9 @@ Entry for **The Production Database Apology** on [make.fun](https://make.fun).
 been typed, how many rows went through it, how many a backup could return, and how long
 the restore took. From that it computes:
 
-- `regretScore()` — 0 to 100, from the share of rows the backup cannot return, the
-  minutes of downtime, and how stale the backup was;
+- `regretScoreOf()` — 0 to 100, from the share of rows the backup cannot return, the
+  minutes of downtime (half an hour already counts as the full share), and how stale the
+  backup was;
 - `rowsLost()` — the number of rows that are simply gone;
 - `apology()` — the apology itself, one paragraph per promise, in the order the reader
   needs them: damage, cause, cost, blame, what changes today;
