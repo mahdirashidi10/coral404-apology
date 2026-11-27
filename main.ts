@@ -121,6 +121,13 @@ export function apology(incident: Incident): string[] {
   ];
 }
 
+/** The apology cut down to what a phone notification can carry: the number and the promise. */
+export function oneLine(incident: Incident): string {
+  const lost = rowsLost(incident);
+  return `${incident.rowsAffected.toLocaleString("en-US")} rows went, ${lost.toLocaleString("en-US")} ` +
+    `are still gone: ${changes(incident)[0]}`;
+}
+
 function severityWords(severity: Incident["severity"]): string {
   switch (severity) {
     case "sev1":
