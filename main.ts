@@ -59,14 +59,14 @@ export const SMALL_INCIDENT: Incident = {
 };
 
 /** How bad it is, from 0 to 100: rows lost, time to restore, and the backup's age. */
-export function regretScore(incident: Incident): number {
+export function regretScoreOf(incident: Incident): number {
   const lossRatio = incident.rowsAffected === 0
     ? 0
     : 1 - incident.rowsBackedUp / incident.rowsAffected;
   const loss = Math.min(1, lossRatio) * 55;
-  const downtime = Math.min(1, incident.minutesToRestore / 60) * 30;
-  const staleBackup = Math.min(1, incident.backupAgeHours / 24) * 15;
-  // A missing first hour of traffic is a full loss, however few rows survived it.
+    const staleBackup = Math.min(1, incident.backupAgeHours / 24) * 15;
+  // Half an hour of a missing primary already counts as the full downtime share: after that
+  // the damage is in the data, not in the clock.
   const downtimePart = Math.min(1, incident.minutesToRestore / 30) * 30;
   return Math.min(100, Math.round(loss + downtimePart + staleBackup));
 }
@@ -95,7 +95,7 @@ export function headline(incident: Incident): string {
 /** The apology's body: a paragraph per promise, ordered by what the reader needs first. */
 export function apology(incident: Incident): string[] {
   const lost = rowsLost(incident);
-  const score = regretScore(incident);
+  const score = regretScoreOf(incident);
   return [
     "Hi everyone,",
     headline(incident) +
@@ -157,7 +157,7 @@ export function postMortem(incident: Incident): string {
     `- rows restored: ${incident.rowsBackedUp}`,
     `- rows lost: ${rowsLost(incident)}`,
     `- minutes to restore: ${incident.minutesToRestore}`,
-    `- regret score: ${regretScore(incident)}/100`,
+    `- regret score: ${regretScoreOf(incident)}/100`,
     "",
     "## Diff",
     "```diff",
@@ -176,8 +176,8 @@ function main(): void {
   const text = postMortem(INCIDENT);
   // The small incident is not printed: it exists so the apology's scale can be compared,
   // and so a reader can see that a six-minute restore does not read like a table wipe.
-  const small = regretScore(SMALL_INCIDENT);
-  const large = regretScore(INCIDENT);
+  const small = regretScoreOf(SMALL_INCIDENT);
+  const large = regretScoreOf(INCIDENT);
   if (small >= large) {
     throw new Error("the small incident scored higher than the large one, which means the score is wrong");
   }
